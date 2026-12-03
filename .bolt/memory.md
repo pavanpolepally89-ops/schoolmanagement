@@ -2,34 +2,33 @@
 
 ## Product intent & audience
 
-- Multi-tenant school management platform ("Bolt"-built MVP, Next.js) serving four roles end-to-end: **Super Admin** (platform owner), **School Admin**, **Teacher**, **Parent**.
-- Feature scope includes: parent portal (results with per-subject charts + downloadable PDF report card, attendance record with present/absent/late/half-day summary, homework, announcements), super admin area (school approval/rejection/suspension/activation with search & status filters, platform settings), dashboards per role.
-- Demo accounts exist for each role (e.g. platform-owner@demo.edu, admin@sunrise.edu, teacher.sunitha@sunrise.edu, parent@sunrise.edu — password Password123!), suggesting demo-data-driven testing/preview workflows.
+- Multi-tenant school management platform (Next.js + Supabase) for four roles: **Super Admin**, **School Admin**, **Teacher**, **Parent** — targeted at pilot-ready use with real schools.
+- Full module scope: school onboarding (register → super admin approves → activate), student/class/subject/teacher management, attendance, FA1–FA4 + SA1/SA2 exams with marks entry, weighted report cards (PDF), parent portal (multi-child), homework, announcements, per-role dashboards.
+- Explicitly out of scope for MVP: fee management, payroll, transport, mobile apps.
+- Demo data spans two schools (Sunrise, Green Valley) plus more; ~4 schools, 50 students, 6 teachers, 1100 attendance records, 72 exams, 780 marks. 10 demo accounts, password `Password123!` (e.g. platform-owner@demo.edu, admin@sunrise.edu, admin@greenvalley.edu, teacher.sunitha@sunrise.edu, teacher.deepa@greenvalley.edu, parent@sunrise.edu — parent has 2 linked children).
 
 ## Brand personality & voice
 
-- Product aims for a polished, production-grade SaaS feel (per `.bolt/prompt`: beautiful, fully featured, not cookie-cutter) — no specific brand name/voice established yet.
+- Premium, professional commercial SaaS aesthetic — inspiration: Linear, Notion, modern education SaaS. Explicitly avoid childish school-themed graphics.
 
 ## Visual design & UX direction
 
-- Stack conventions: Tailwind CSS, shadcn/ui components, lucide-react icons (lucide used for logos), JSX syntax.
-- Shared sidebar layout pattern adopted; duplicate dashboards are being consolidated onto the shared sidebar (super admin dashboard migrated as precedent).
-- Role-guarded layouts: separate layout for super admin area enforcing role access.
-- Admin tables follow a pattern of search + status filters plus inline row actions (approve/reject/suspend/activate).
-- Results/reporting uses per-subject charts; parent-facing pages favor summary stats (attendance breakdown) plus record lists.
+- Stack: Tailwind CSS, shadcn/ui, lucide-react icons/logos, JSX (global tooling constraints live in `.bolt/prompt`).
+- Palette: white/light-grey backgrounds with professional blue accent; clean sidebar; responsive layout.
+- Patterns to use: modern tables with search + filters, dashboard stat cards, interactive charts, toasts, loading states, empty states, confirmation dialogs.
+- Spreadsheet-style grid for marks entry; parent dashboard must be mobile-friendly with child-switcher for multiple children.
 
 ## Decisions, constraints & rationale
 
-- Framework: Next.js with Server Components; client components require "use client" directive when using hooks (per `.bolt/prompt`, not restated further).
-- No extra UI/icon/theme packages unless necessary or requested.
-- Shared "my children" data logic moved out of a page file into a reusable module.
-- TypeScript compile target raised to fix type errors; DB client made tolerant of build-time environment (no live DB during builds).
-- Database rules: super admins granted write access to platform settings table (was read-only).
-- Build passes cleanly (26 pages); only remaining note is a harmless third-party library warning.
-- Known gap: app verified via build only — no manual click-through testing of live screens yet.
+- **Security is DB-enforced, not frontend-only**: Supabase RLS on all 20 tables (UUID PKs, `school_id` on every school-owned table) with helper functions `fn_current_school_id()`, `fn_current_role()`, `fn_is_super_admin()`, `fn_teacher_can_access()`. Isolation rules: school admins → own school; teachers → assigned classes/subjects; parents → linked children; super admin → platform-wide.
+- Grading must use each school's configured weightages/scales — no hardcoded board scheme; never sum raw marks across different maxima.
+- Attendance: statuses present/absent/late/half-day; no duplicates per student+date; bulk marking; absent ≠ zero marks in exams.
+- Phase plan: 1) auth/onboarding/classes/students/teachers, 2) attendance/subjects/assignments/exams/marks, 3) parent dashboard/PDF report cards/homework/announcements/analytics. SMS/WhatsApp notifications deferred — show notification records in-app only.
+- Prior session work: shared sidebar layout with role-guarded layouts; "my children" logic extracted to reusable module; TS target raised; DB client tolerant of build-time env; super admins given write access to platform settings.
+- Build passes cleanly (26 pages); only a harmless third-party library warning remains.
 
 ## Open questions & assumptions
 
-- Actual runtime behavior of all role flows is unverified; awaiting user feedback from hands-on testing.
-- Brand name, color palette, and typography identity not yet established.
-- Assumed multi-school tenancy model where super admin approves/onboards schools; per-school data isolation details not yet confirmed.
+- Verified via database inspection and build only — no manual click-through of live screens yet; awaiting user hands-on test of the full role workflow (registration → approval → admin config → teacher attendance/marks → parent portal → cross-school isolation test).
+- Per-school data isolation assumed handled by RLS policies; real-world edge cases (e.g. teacher assigned across sections) not yet user-tested.
+- Brand name, specific palette values, and typography identity not yet established beyond "blue accent, light backgrounds."
