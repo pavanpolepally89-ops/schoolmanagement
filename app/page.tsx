@@ -50,21 +50,21 @@ const features = [
 const pricing = [
   {
     name: 'Basic',
-    price: '₹4,999',
-    period: '/year',
+    price: '₹10,999',
+    period: '/month',
     features: ['Up to 300 students', 'Classes 1–10', 'Attendance & exams', 'Email support'],
   },
   {
     name: 'Standard',
-    price: '₹9,999',
-    period: '/year',
+    price: '₹20,999',
+    period: '/month',
     highlight: true,
     features: ['Up to 1,000 students', 'Everything in Basic', 'Report card PDFs', 'Priority support'],
   },
   {
     name: 'Premium',
-    price: '₹19,999',
-    period: '/year',
+    price: '₹27,999',
+    period: '/month',
     features: ['Unlimited students', 'Everything in Standard', 'Custom grading rules', 'Dedicated onboarding'],
   },
 ];
@@ -138,7 +138,7 @@ export default function Home() {
 
       <section id="pricing" className="bg-slate-50 py-20 border-y">
         <div className="mx-auto max-w-6xl px-4">
-          <h2 className="text-center text-3xl font-bold text-slate-900">Simple annual pricing</h2>
+          <h2 className="text-center text-3xl font-bold text-slate-900">Simple monthly pricing</h2>
           <p className="mt-3 text-center text-slate-600">Start free for 30 days. No card required.</p>
           <div className="mt-12 grid gap-6 md:grid-cols-3">
             {pricing.map((p) => (
