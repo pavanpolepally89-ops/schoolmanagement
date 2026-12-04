@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { GraduationCap, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +11,6 @@ import { supabase, getMembership, homePathForRole } from '@/lib/supabase';
 import { toast } from 'sonner';
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -49,8 +47,10 @@ export default function LoginPage() {
       }
 
       toast.success('Signed in');
-      router.push(homePathForRole(membership.role));
-      router.refresh();
+      // Full navigation so the auth provider loads the membership/role before
+      // the dashboard's role guard runs — router.push raced it and bounced
+      // the user back to /login.
+      window.location.href = homePathForRole(membership.role);
     } finally {
       setBusy(false);
     }
