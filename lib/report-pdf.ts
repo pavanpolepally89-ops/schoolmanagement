@@ -68,10 +68,20 @@ export function generateReportCardPdf(r: ReportCardData) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.text(
-    `Overall: ${r.overallPercent !== null ? `${r.overallPercent.toFixed(1)}%` : '—'}   Grade: ${r.overallGrade ?? '—'}`,
+    `Overall: ${r.overallPercent !== null ? `${r.overallPercent.toFixed(1)}%` : '—'}   Grade: ${r.overallGrade ?? '—'}` +
+    (r.gpa !== null ? `   GPA: ${r.gpa.toFixed(2)}` : ''),
     16,
     endY
   );
+
+  // School logo (if available) at top-right
+  if (r.school.logo_url) {
+    try {
+      doc.addImage(r.school.logo_url, undefined, pageWidth - 34, 10, 20, 20);
+    } catch {
+      // unsupported image URL — skip silently
+    }
+  }
 
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');

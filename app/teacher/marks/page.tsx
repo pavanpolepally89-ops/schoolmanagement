@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Save } from 'lucide-react';
+import { Save, FileDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +12,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import type { ClassRow, Examination, Student, Subject } from '@/lib/types';
 import { TERM_LABELS, TERMS } from '@/lib/grade-utils';
+import { toCsv, downloadCsv } from '@/lib/csv';
 import { toast } from 'sonner';
 
 type MarkState = { value: string; absent: boolean; markId?: string };
@@ -83,6 +84,26 @@ export default function TeacherMarksPage() {
 
   const exam = exams.find((e) => e.id === examId);
   const maxMarks = exam ? Number(exam.max_marks) : 0;
+
+  const exportCsv = () => {
+    if (!exam) return;
+    const csv = toCsv(
+      ['Admission No.', 'Student', 'Marks', 'Max Marks', 'Result'],
+      students.map((s) => {
+        const m = marks[s.id];
+        return [
+          s.admission_number,
+          s.full_name,
+          m?.absent ? 'AB' : m?.value !== '' && m?.value !== undefined ? m.value : '',
+          maxMarks,
+          m?.absent ? 'AB' : m?.value !== '' && m?.value !== undefined
+            ? (Number(m.value) / maxMarks) * 100 >= 35 ? 'Pass' : 'Fail'
+          : '',
+        ];
+      })
+    );
+    downloadCsv(`marks-${exam.term}-${exam.id.slice(0, 8)}.csv`, csv);
+  };
 
   const setValue = (sid: string, value: string) => {
     const num = value === '' ? '' : String(Math.min(Math.max(Number(value) || 0, 0), maxMarks));
@@ -160,10 +181,13 @@ export default function TeacherMarksPage() {
         {exam && <Badge variant="outline">Out of {maxMarks}</Badge>}
         <div className="flex-1" />
         {exam && (
-          <div className="flex gap-1.5">
-            <Button variant="outline" className="h-9" onClick={() => save(false)} disabled={saving}>Save & unpublish</Button>
-            <Button variant="outline" className="h-9" onClick={() => save(true)} disabled={saving}>Save & publish</Button>
-            <Button className="h-9" onClick={() => save()} disabled={saving}>
+          <div className="flex flex-wrap gap-1.5">
+            <Button variant="outline" className="h-10 min-h-[44px]" onClick={exportCsv} disabled={!students.length}>
+              <FileDown className="h-4 w-4 mr-1.5" />Export CSV
+            </Button>
+            <Button variant="outline" className="h-10 min-h-[44px]" onClick={() => save(false)} disabled={saving}>Save & unpublish</Button>
+            <Button variant="outline" className="h-10 min-h-[44px]" onClick={() => save(true)} disabled={saving}>Save & publish</Button>
+            <Button className="h-10 min-h-[44px]" onClick={() => save()} disabled={saving}>
               <Save className="h-4 w-4 mr-1.5" />{saving ? 'Saving…' : 'Save marks'}
             </Button>
           </div>
@@ -186,26 +210,34 @@ export default function TeacherMarksPage() {
                 <TableRow><TableCell colSpan={4} className="text-center py-8 text-slate-500">Loading…</TableCell></TableRow>
               ) : students.length ? students.map((s) => (
                 <TableRow key={s.id}>
-                  <TableCell className="font-mono text-xs">{s.admission_number}</TableCell>
-                  <TableCell className="font-medium">{s.full_name}</TableCell>
-                  <TableCell className="w-32">
-                    <Input
-                      type="number"
-                      min={0}
-                      max={maxMarks}
-                      className="h-8"
-                      disabled={marks[s.id]?.absent}
-                      value={marks[s.id]?.value ?? ''}
-                      onChange={(e) => setValue(s.id, e.target.value)}
-                    />
+                  <TableCell className="sticky left-0 bg-white font-mono text-xs">{s.admission_number}</TableCell>
+                  <TableCell className="sticky left-[88px] bg-white font-medium">{s.full_name}</TableCell>
+                  <TableCell className="w-36">
+                    {marks[s.id]?.absent ? (
+                      <span className="inline-flex h-[44px] items-center rounded-md bg-slate-100 px-3 text-sm font-bold text-slate-600">AB</span>
+                    ) : (
+                      <Input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={maxMarks}
+                        className="h-[44px] min-h-[44px] text-base"
+                        disabled={marks[s.id]?.absent}
+                        value={marks[s.id]?.value ?? ''}
+                        onChange={(e) => setValue(s.id, e.target.value)}
+                      />
+                    )}
                   </TableCell>
                   <TableCell>
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4"
-                      checked={marks[s.id]?.absent ?? false}
-                      onChange={() => toggleAbsent(s.id)}
-                    />
+                    <label className="inline-flex min-h-[44px] items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="h-5 w-5"
+                        checked={marks[s.id]?.absent ?? false}
+                        onChange={() => toggleAbsent(s.id)}
+                      />
+                      AB
+                    </label>
                   </TableCell>
                 </TableRow>
               )) : (

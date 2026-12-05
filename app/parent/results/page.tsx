@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { FileDown } from 'lucide-react';
+import { FileDown, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +12,7 @@ import { useChildren } from '@/lib/children';
 import { supabase } from '@/lib/supabase';
 import { fetchReportCard } from '@/lib/report';
 import { generateReportCardPdf } from '@/lib/report-pdf';
+import { toCsv, downloadCsv } from '@/lib/csv';
 import { toast } from 'sonner';
 
 export default function ParentResultsPage() {
@@ -34,6 +35,15 @@ export default function ParentResultsPage() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const exportCsv = () => {
+    if (!child || !rows.length) { toast.error('Nothing to export yet.'); return; }
+    const csv = toCsv(
+      ['Student', 'Admission No.', 'Subject', 'Exam', 'Percent'],
+      rows.map((r) => [child.full_name, child.admission_number ?? '', r.subject, r.exam.toUpperCase(), r.pct])
+    );
+    downloadCsv(`results-${child.admission_number || child.id.slice(0, 8)}.csv`, csv);
   };
 
   if (loading) {
@@ -63,12 +73,18 @@ export default function ParentResultsPage() {
           </button>
         ))}
         <div className="flex-1" />
-        <Button variant="outline" onClick={download} disabled={busy || !child}>
+        <Button variant="outline" className="min-h-[44px]" onClick={exportCsv} disabled={!rows.length}>
+          <FileDown className="h-4 w-4 mr-1.5" />Export CSV
+        </Button>
+        <Button variant="outline" className="min-h-[44px]" onClick={() => window.print()} disabled={!child}>
+          <Printer className="h-4 w-4 mr-1.5" />Print
+        </Button>
+        <Button variant="outline" className="min-h-[44px]" onClick={download} disabled={busy || !child}>
           <FileDown className="h-4 w-4 mr-1.5" />{busy ? 'Building…' : 'Download report card'}
         </Button>
       </div>
 
-      <ResultDetails studentId={child.id} />
+      <ResultDetails studentId={child.id} school={child.school} />
     </div>
   );
 }

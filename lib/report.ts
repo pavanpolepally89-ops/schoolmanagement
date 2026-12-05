@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { gradeForPercent, TERM_LABELS, TERMS, type Term } from '@/lib/grade-utils';
+import { gradeForPercent, cceGpa, TERM_LABELS, TERMS, type Term } from '@/lib/grade-utils';
 import type { GradingScale } from '@/lib/types';
 
 export interface SubjectReport {
@@ -23,6 +23,7 @@ export interface ReportCardData {
   subjects: SubjectReport[];
   overallPercent: number | null;
   overallGrade: string | null;
+  gpa: number | null;
   attendancePercent: number | null;
 }
 
@@ -105,6 +106,7 @@ export async function fetchReportCard(studentId: string): Promise<ReportCardData
     subjects: report,
     overallPercent,
     overallGrade: overallPercent !== null ? gradeForPercent(overallPercent, scaleList)?.grade ?? null : null,
+    gpa: cceGpa(report.map((s) => s.weightedPercent)).gpa,
     attendancePercent,
   };
 }

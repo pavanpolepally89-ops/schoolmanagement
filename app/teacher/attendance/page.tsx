@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { CalendarCheck, CheckCircle2 } from 'lucide-react';
+import { CalendarCheck, CheckCircle2, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -74,6 +74,24 @@ export default function TeacherAttendancePage() {
     setMarks(Object.fromEntries(students.map((s) => [s.id, status])));
   };
 
+  const absentees = students.filter((s) => marks[s.id] === 'absent');
+
+  const whatsappAlert = (student?: Student) => {
+    const targets = student ? [student] : absentees;
+    const list = targets.filter((s) => s.parent_phone);
+    if (!list.length) {
+      toast.error('No parent phone numbers available for the absent student(s).');
+      return;
+    }
+    const dateLabel = new Date(date + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    for (const s of list) {
+      const digits = s.parent_phone!.replace(/\D/g, '');
+      const phone = digits.length === 10 ? `91${digits}` : digits;
+      const msg = `Dear Parent, your child ${s.full_name} was marked ABSENT from school on ${dateLabel}. Please contact the class teacher if this is unexpected.`;
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    }
+  };
+
   const save = async () => {
     setSaving(true);
     try {
@@ -122,11 +140,17 @@ export default function TeacherAttendancePage() {
             onChange={(e) => setDate(e.target.value)} />
         </div>
         <div className="flex-1" />
+        {absentees.length > 0 && (
+          <Button size="sm" variant="outline" className="h-10 min-h-[44px] text-green-700 border-green-300 hover:bg-green-50" onClick={() => whatsappAlert()}>
+            <MessageCircle className="h-4 w-4 mr-1.5" />
+            Send WhatsApp alert ({absentees.length})
+          </Button>
+        )}
         <div className="flex gap-1.5">
-          <Button size="sm" variant="outline" className="h-9" onClick={() => markAll('present')}>All present</Button>
-          <Button size="sm" variant="outline" className="h-9" onClick={() => markAll('absent')}>All absent</Button>
+          <Button size="sm" variant="outline" className="h-10 min-h-[44px]" onClick={() => markAll('present')}>All present</Button>
+          <Button size="sm" variant="outline" className="h-10 min-h-[44px]" onClick={() => markAll('absent')}>All absent</Button>
         </div>
-        <Button onClick={save} disabled={saving || !students.length} className="h-9">
+        <Button onClick={save} disabled={saving || !students.length} className="h-10 min-h-[44px]">
           <CheckCircle2 className="h-4 w-4 mr-1.5" />
           {saving ? 'Saving…' : existing.size ? 'Update attendance' : 'Save attendance'}
         </Button>
@@ -142,8 +166,8 @@ export default function TeacherAttendancePage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Admission no.</TableHead>
-              <TableHead>Student</TableHead>
+              <TableHead className="sticky left-0 bg-white">Admission no.</TableHead>
+              <TableHead className="sticky left-[88px] bg-white">Student</TableHead>
               <TableHead className="text-right">Status</TableHead>
             </TableRow>
           </TableHeader>
@@ -152,14 +176,14 @@ export default function TeacherAttendancePage() {
               <TableRow><TableCell colSpan={3} className="text-center py-8 text-slate-500">Loading…</TableCell></TableRow>
             ) : students.length ? students.map((s) => (
               <TableRow key={s.id}>
-                <TableCell className="font-mono text-xs">{s.admission_number}</TableCell>
-                <TableCell className="font-medium">{s.full_name}</TableCell>
+                <TableCell className="sticky left-0 bg-white font-mono text-xs">{s.admission_number}</TableCell>
+                <TableCell className="sticky left-[88px] bg-white font-medium">{s.full_name}</TableCell>
                 <TableCell className="text-right">
                   <div className="inline-flex rounded-md overflow-hidden border">
                     {STATUSES.map((st) => (
                       <button
                         key={st}
-                        className={`px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                        className={`min-h-[44px] min-w-[44px] px-2.5 py-1.5 text-xs sm:text-sm font-medium transition-colors ${
                           marks[s.id] === st ? STATUS_STYLES[st] : 'bg-white text-slate-600 hover:bg-slate-50'
                         }`}
                         onClick={() => setMarks((m) => ({ ...m, [s.id]: st }))}
