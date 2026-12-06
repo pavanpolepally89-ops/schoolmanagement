@@ -27,21 +27,25 @@
 ## Decisions, constraints & rationale
 
 - **Pricing**: monthly — Basic ₹10,999; Standard ₹20,999 ("Most popular"); Premium ₹27,999; heading "Simple monthly pricing."
+- **WhatsApp = click-to-chat, no gateway** (explained to user): external prefilled `wa.me` links; app cannot auto-send, admin/teacher presses send per chat. WhatsApp Business API provider deferred until user requests it.
+  - **Announcements**: school admin posting to Parents/Everyone sees checkbox "Also send as WhatsApp message to all parents"; after posting, prefilled chats open for each parent phone from student records; duplicate numbers (multi-child families) sent once; each broadcast recorded in in-app notification records.
+  - **Attendance**: "Send WhatsApp alert" button when absentees exist → prefilled absence message per absent student's parent.
 - **Security is DB-enforced**: Supabase RLS on all 20 tables (UUID PKs, `school_id` on school-owned tables) with helpers `fn_current_school_id()`, `fn_current_role()`, `fn_is_super_admin()`, `fn_teacher_can_access()`. Isolation: admins → own school; teachers → assigned classes/subjects; parents → linked children; super admin → platform-wide.
 - **Teacher–school model (explained to user)**: teachers never self-signup; school admin creates classes/subjects and assigns teachers; teachers see only their school's assigned classes/subjects, enforced by RLS.
 - Grading uses each school's configured weightages/scales — no hardcoded board scheme; never sum raw marks across different maxima.
 - Attendance: present/absent/late/half-day; no duplicates per student+date; bulk marking; defaults all students to "Present" on date load with quick toggles; absent ≠ zero marks; "AB" allowed in marks entry; scores capped at exam max.
 - Parent results print stylesheet produces clean progress card with school logo/name; PDF report card also uses school logo uploaded in school settings.
-- "Send WhatsApp alert" button on attendance opens prefilled WhatsApp message to absent students' parents (external link, not SMS integration).
-- Phase plan: 1) auth/onboarding/classes/students/teachers, 2) attendance/subjects/assignments/exams/marks, 3) parent dashboard/PDF report cards/homework/announcements/analytics. SMS/WhatsApp deferred — in-app notification records only.
+- Phase plan: 1) auth/onboarding/classes/students/teachers, 2) attendance/subjects/assignments/exams/marks, 3) parent dashboard/PDF report cards/homework/announcements/analytics. SMS deferred — in-app notification records only (WhatsApp handled via click-to-chat above).
 - Prior session work: role-guarded sidebar layouts; reusable "my children" module; DB client tolerant of build-time env; super admins have write access to platform settings.
 - PWA implemented as installable PWA (manifest + meta + service worker in root layout); install options appear after next publish.
 - Build passes cleanly; only a harmless third-party library warning remains.
 
 ## Open questions & assumptions
 
-- No manual click-through of live screens yet; awaiting user hands-on test of full role workflow and PWA install flow post-publish.
+- No manual click-through of live screens yet; awaiting user hands-on test of full role workflow, WhatsApp flows, and PWA install post-publish.
 - Cross-school isolation edge cases (e.g. teacher across sections) assumed handled by RLS, not user-tested.
 - Specific palette values and typography identity not yet fixed beyond "blue accent, light backgrounds."
 - Tier-feature mapping for pricing not defined — assumed all features available on all plans.
 - Whether percentage removal should extend to admin/teacher views (currently only parent-facing views changed).
+- Parent phone numbers assumed stored/reliable on student records; no validation/formatting strategy for international numbers yet.
+- Whether user will later want WhatsApp Business API for automated bulk sending — deferred, revisit on request.

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Trash2, Bell } from 'lucide-react';
+import { Plus, Trash2, Bell, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,7 +24,7 @@ export default function AnnouncementsPage() {
   const [logs, setLogs] = useState<NotificationLog[]>([]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ title: '', body: '', audience: 'all' });
+  const [form, setForm] = useState({ title: '', body: '', audience: 'all', sendWhatsapp: false });
 
   const load = useCallback(async () => {
     if (!membership) return;
@@ -51,11 +51,44 @@ export default function AnnouncementsPage() {
       if (error) { toast.error(error.message); return; }
       toast.success('Announcement posted');
       setOpen(false);
-      setForm({ title: '', body: '', audience: 'all' });
+      if (form.sendWhatsapp && (form.audience === 'parents' || form.audience === 'all')) {
+        await sendWhatsappToParents(form.title, form.body);
+      }
+      setForm({ title: '', body: '', audience: 'all', sendWhatsapp: false });
       load();
     } finally {
       setBusy(false);
     }
+  };
+
+  const sendWhatsappToParents = async (title: string, body: string | null) => {
+    const { data: students } = await supabase
+      .from('students')
+      .select('full_name, parent_phone')
+      .eq('is_active', true)
+      .not('parent_phone', 'is', null);
+    const list = (students ?? []) as { full_name: string; parent_phone: string }[];
+    if (!list.length) {
+      toast.error('No parent phone numbers on file — WhatsApp not sent.');
+      return;
+    }
+    const text = `*${title}*${body ? '\n' + body : ''}`;
+    // Deduplicate phone numbers (multiple children per household)
+    const phones = [...new Set(list.map((s) => s.parent_phone.replace(/\D/g, '')))];
+    for (const p of phones) {
+      const intl = p.length === 10 ? `91${p}` : p;
+      window.open(`https://wa.me/${intl}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    }
+    const { error: logErr } = await supabase.from('notification_logs').insert({
+      school_id: membership!.school_id,
+      channel: 'whatsapp',
+      recipient: `${phones.length} parents`,
+      title,
+      message: body || title,
+      status: 'sent',
+    });
+    if (logErr) console.error(logErr);
+    toast.success(`Opening WhatsApp chats for ${phones.length} parent number(s) — press send in each chat.`);
   };
 
   const remove = async (a: Announcement) => {
@@ -108,7 +141,7 @@ export default function AnnouncementsPage() {
         <div className="flex items-center gap-2 mb-3">
           <Bell className="h-4 w-4 text-blue-600" />
           <h2 className="font-semibold text-slate-900">Notification records</h2>
-          <span className="text-xs text-slate-500">(SMS/WhatsApp integration comes in a later phase)</span>
+          <span className="text-xs text-slate-500">(WhatsApp opens prefilled chats; no auto-send)</span>
         </div>
         <div className="space-y-2">
           {logs.length ? logs.map((l) => (
@@ -145,13 +178,27 @@ export default function AnnouncementsPage() {
             </div>
             <div className="space-y-1.5">
               <Label>Audience</Label>
-              <select className="w-full rounded-md border px-3 py-2 text-sm bg-white" value={form.audience}
+              <select className="w-full rounded-md border px-3 py-2 text-sm bg-white min-h-[44px]" value={form.audience}
                 onChange={(e) => setForm({ ...form, audience: e.target.value })}>
                 <option value="all">Everyone</option>
                 <option value="teachers">Teachers</option>
                 <option value="parents">Parents</option>
               </select>
             </div>
+            {(form.audience === 'parents' || form.audience === 'all') && (
+              <label className="flex items-center gap-2 rounded-md border p-3 text-sm">
+                <input
+                  type="checkbox"
+                  className="h-5 w-5"
+                  checked={form.sendWhatsapp}
+                  onChange={(e) => setForm({ ...form, sendWhatsapp: e.target.checked })}
+                />
+                <span className="flex items-center gap-1.5">
+                  <MessageCircle className="h-4 w-4 text-green-600" />
+                  Also send as WhatsApp message to all parents
+                </span>
+              </label>
+            )}
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
