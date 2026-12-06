@@ -40,7 +40,7 @@ export default function ParentDashboard() {
                   </div>
                   <div className="rounded-md bg-slate-50 p-3">
                     <div className="text-xs text-slate-500">Avg. score</div>
-                    <div className="text-xl font-bold">{c.latestPercent !== null ? `${c.latestPercent.toFixed(0)}%` : '—'}</div>
+                    <div className="text-xl font-bold">{c.latestPercent !== null ? `${c.latestPercent.toFixed(0)} / 100` : '—'}</div>
                   </div>
                 </div>
                 <div className="flex gap-2">

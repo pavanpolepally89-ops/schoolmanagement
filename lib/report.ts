@@ -16,7 +16,7 @@ export interface ReportCardData {
     admission_number: string;
     parent_name: string | null;
   };
-  school: { name: string; address: string | null; city: string | null; board: string; principal_name: string | null };
+  school: { name: string; address: string | null; city: string | null; board: string; principal_name: string | null; logo_url: string | null };
   className: string;
   sectionName: string;
   academicYear: string;
@@ -37,7 +37,7 @@ export async function fetchReportCard(studentId: string): Promise<ReportCardData
 
   const [{ data: school }, { data: classRow }, { data: sectionRow }, { data: yearRow }, { data: subjects }, { data: scales }] =
     await Promise.all([
-      supabase.from('schools').select('name, address, city, board, principal_name').eq('id', student.school_id).maybeSingle(),
+      supabase.from('schools').select('name, address, city, board, principal_name, logo_url').eq('id', student.school_id).maybeSingle(),
       student.class_id ? supabase.from('classes').select('name').eq('id', student.class_id).maybeSingle() : Promise.resolve({ data: null }),
       student.section_id ? supabase.from('sections').select('name').eq('id', student.section_id).maybeSingle() : Promise.resolve({ data: null }),
       student.academic_year_id ? supabase.from('academic_years').select('name').eq('id', student.academic_year_id).maybeSingle() : Promise.resolve({ data: null }),

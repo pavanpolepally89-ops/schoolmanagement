@@ -7,6 +7,8 @@
 - Out of scope for MVP: fee management, payroll, transport, native mobile apps (PWA covers mobile install).
 - Commercial model: SaaS landing page with three monthly pricing tiers (in ₹) — Basic, Standard ("Most popular"), Premium.
 - Demo data: ~4 schools (Sunrise, Green Valley, etc.), 50 students, 6 teachers, 1100 attendance records, 72 exams, 780 marks; 10 demo accounts, password `Password123!` (platform-owner@demo.edu, admin@sunrise.edu, admin@greenvalley.edu, teacher.sunitha@sunrise.edu, teacher.deepa@greenvalley.edu, parent@sunrise.edu — parent has 2 linked children). All four roles verified able to log in.
+- **Parents must not see percentages** — all parent-facing scores shown as "18 / 20" style; parent dashboard avg shown as score out of 100 without % symbol.
+- Telangana CCE context: FA max 20 / SA max 80; CCE grades (A1–E) and 10-point GPA calculated on report cards; CSV exports formatted for Telangana ISMS reporting.
 
 ## Brand personality & voice
 
@@ -19,22 +21,27 @@
 - Palette: white/light-grey backgrounds with professional blue accent; clean sidebar; responsive layout.
 - Patterns: modern tables with search + filters, dashboard stat cards, interactive charts, toasts, loading/empty states, confirmation dialogs.
 - Spreadsheet-style grid for marks entry; parent dashboard mobile-friendly with child-switcher.
-- PWA layer: app manifest, blue graduation-cap icon with maskable variant, full-screen standalone display, theme-color matching blue, viewport meta for correct mobile rendering, lightweight offline service worker (caches visited pages + core assets) registered from a dedicated client component (root layout is a server component).
+- **Responsive rules established**: tables scroll horizontally with sticky first (student name) column on small screens; touch targets ≥44px with larger text to prevent mobile zoom; chart labels rotated on narrow screens; child-switcher/buttons wrap; mobile nav is a drawer.
+- PWA layer: app manifest, blue graduation-cap icon with maskable variant, full-screen standalone display, theme-color matching blue, viewport meta for correct mobile rendering, lightweight offline service worker registered from a dedicated client component (root layout is a server component).
 
 ## Decisions, constraints & rationale
 
 - **Pricing**: monthly — Basic ₹10,999; Standard ₹20,999 ("Most popular"); Premium ₹27,999; heading "Simple monthly pricing."
 - **Security is DB-enforced**: Supabase RLS on all 20 tables (UUID PKs, `school_id` on school-owned tables) with helpers `fn_current_school_id()`, `fn_current_role()`, `fn_is_super_admin()`, `fn_teacher_can_access()`. Isolation: admins → own school; teachers → assigned classes/subjects; parents → linked children; super admin → platform-wide.
+- **Teacher–school model (explained to user)**: teachers never self-signup; school admin creates classes/subjects and assigns teachers; teachers see only their school's assigned classes/subjects, enforced by RLS.
 - Grading uses each school's configured weightages/scales — no hardcoded board scheme; never sum raw marks across different maxima.
-- Attendance: present/absent/late/half-day; no duplicates per student+date; bulk marking; absent ≠ zero marks.
+- Attendance: present/absent/late/half-day; no duplicates per student+date; bulk marking; defaults all students to "Present" on date load with quick toggles; absent ≠ zero marks; "AB" allowed in marks entry; scores capped at exam max.
+- Parent results print stylesheet produces clean progress card with school logo/name; PDF report card also uses school logo uploaded in school settings.
+- "Send WhatsApp alert" button on attendance opens prefilled WhatsApp message to absent students' parents (external link, not SMS integration).
 - Phase plan: 1) auth/onboarding/classes/students/teachers, 2) attendance/subjects/assignments/exams/marks, 3) parent dashboard/PDF report cards/homework/announcements/analytics. SMS/WhatsApp deferred — in-app notification records only.
 - Prior session work: role-guarded sidebar layouts; reusable "my children" module; DB client tolerant of build-time env; super admins have write access to platform settings.
-- **PWA requested by user ("make current school stack as app")**: implemented as installable PWA (no native apps in MVP scope); manifest + meta + service worker wired in root layout; no runtime behavior changes. PWA install options appear after next publish.
+- PWA implemented as installable PWA (manifest + meta + service worker in root layout); install options appear after next publish.
 - Build passes cleanly; only a harmless third-party library warning remains.
 
 ## Open questions & assumptions
 
-- No manual click-through of live screens yet; awaiting user hands-on test of full role workflow (registration → approval → admin config → teacher attendance/marks → parent portal → cross-school isolation) and PWA install flow post-publish.
+- No manual click-through of live screens yet; awaiting user hands-on test of full role workflow and PWA install flow post-publish.
 - Cross-school isolation edge cases (e.g. teacher across sections) assumed handled by RLS, not user-tested.
 - Specific palette values and typography identity not yet fixed beyond "blue accent, light backgrounds."
 - Tier-feature mapping for pricing not defined — assumed all features available on all plans.
+- Whether percentage removal should extend to admin/teacher views (currently only parent-facing views changed).

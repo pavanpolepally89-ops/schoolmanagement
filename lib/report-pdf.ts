@@ -77,7 +77,7 @@ export function generateReportCardPdf(r: ReportCardData) {
   // School logo (if available) at top-right
   if (r.school.logo_url) {
     try {
-      doc.addImage(r.school.logo_url, undefined, pageWidth - 34, 10, 20, 20);
+      doc.addImage(r.school.logo_url, 'PNG', pageWidth - 34, 10, 20, 20);
     } catch {
       // unsupported image URL — skip silently
     }
